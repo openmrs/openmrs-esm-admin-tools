@@ -55,7 +55,6 @@ typings/
 .yarn-integrity
 
 # dotenv environment variables file
-.env
 
 # next.js build output
 .next
@@ -83,3 +82,4 @@ e2e/storageState.json
 !.yarn/versions
 
 .turbo
+config.bat
