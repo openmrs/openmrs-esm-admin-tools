@@ -36,6 +36,34 @@ export function useMetadataItems(
 }
 
 /**
+ * Fetches every item of a domain that matches a search, for selecting all of them at once. The server
+ * returns at most 100 items per request, so this follows the `next` links until the last page.
+ */
+export async function fetchAllMetadataItems(domain: MetadataDomain, searchTerm: string, includeRetired: boolean) {
+  const pageSize = 100;
+  const items: Array<MetadataItem> = [];
+  let hasNextPage = true;
+  while (hasNextPage) {
+    const searchParams = new URLSearchParams({
+      domain,
+      includeAll: String(includeRetired),
+      v: 'default',
+      limit: String(pageSize),
+      startIndex: String(items.length),
+    });
+    if (searchTerm) {
+      searchParams.set('q', searchTerm);
+    }
+    const { data } = await openmrsFetch<{ results: Array<MetadataItem>; links?: Array<{ rel: string }> }>(
+      `${metadataItemsUrl}?${searchParams.toString()}`,
+    );
+    items.push(...data.results);
+    hasNextPage = data.results.length > 0 && Boolean(data.links?.some((link) => link.rel === 'next'));
+  }
+  return items;
+}
+
+/**
  * Counts every item in a domain, retired ones included, since the picker lets either be selected
  * and the count is shown as the "of M" in "N of M". Only the total is needed, so it requests a single item.
  */

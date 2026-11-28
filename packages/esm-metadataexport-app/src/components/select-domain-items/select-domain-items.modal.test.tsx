@@ -4,12 +4,13 @@ import userEvent from '@testing-library/user-event';
 import { SWRConfig } from 'swr';
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { useOpenmrsPagination } from '@openmrs/esm-framework';
-import { useMetadataItems, useMetadataItemsByUuid } from '../../items/items.resource';
+import { fetchAllMetadataItems, useMetadataItems, useMetadataItemsByUuid } from '../../items/items.resource';
 import type * as itemsResource from '../../items/items.resource';
 import type { MetadataItem } from '../../types';
 import SelectDomainItemsModal from './select-domain-items.modal';
 
 vi.mock('../../items/items.resource', () => ({
+  fetchAllMetadataItems: vi.fn(),
   useMetadataItems: vi.fn(),
   useMetadataItemsByUuid: vi.fn(),
 }));
@@ -19,6 +20,7 @@ const { useMetadataItems: actualUseMetadataItems } =
 
 const mockUseMetadataItems = useMetadataItems as Mock;
 const mockUseMetadataItemsByUuid = useMetadataItemsByUuid as Mock;
+const mockFetchAllMetadataItems = fetchAllMetadataItems as Mock;
 const mockUseOpenmrsPagination = useOpenmrsPagination as Mock;
 const realUseOpenmrsPagination = mockUseOpenmrsPagination.getMockImplementation();
 const mockCloseModal = vi.fn();
@@ -116,6 +118,15 @@ describe('SelectDomainItemsModal', () => {
 
     expect(mockOnApply).toHaveBeenCalledWith([]);
     expect(mockCloseModal).toHaveBeenCalled();
+  });
+
+  it('says "include all" covers more than the matches while searching with nothing selected', async () => {
+    const user = userEvent.setup();
+    renderModal();
+
+    await user.type(screen.getByRole('searchbox'), 'insurance');
+
+    expect(screen.getByRole('button', { name: 'Include all attribute types, not just matches' })).toBeInTheDocument();
   });
 
   it('applies the selected items', async () => {
@@ -402,6 +413,43 @@ describe('SelectDomainItemsModal', () => {
       await user.click(screen.getByRole('button', { name: 'Include 2 selected' }));
 
       expect(mockOnApply).toHaveBeenCalledWith([attribute02, attribute09]);
+    });
+
+    describe('selecting every search match', () => {
+      // Attribute 10 to 19 match, which take 2 pages.
+      const matchingAttributeTypes = attributeTypes.slice(9, 19);
+
+      it('offers it once a match is selected and selects the matches on every page', async () => {
+        mockFetchAllMetadataItems.mockResolvedValue(matchingAttributeTypes);
+        const user = userEvent.setup();
+        renderModal();
+
+        await user.click(await screen.findByRole('checkbox', { name: 'Attribute 01' }));
+        expect(screen.queryByRole('button', { name: /Select all \(/ })).not.toBeInTheDocument();
+
+        await user.type(screen.getByRole('searchbox'), 'Attribute 1');
+        await user.click(await screen.findByRole('checkbox', { name: 'Select all on this page' }));
+        expect(screen.getByText('9 selected')).toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Select all (10)' }));
+
+        expect(mockFetchAllMetadataItems).toHaveBeenCalledWith('ATTRIBUTE_TYPES', 'Attribute 1', false);
+        expect(await screen.findByRole('tab', { name: 'Selected (11)' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Select all (10)' })).not.toBeInTheDocument();
+      });
+
+      it('shows an error when the matches fail to load', async () => {
+        mockFetchAllMetadataItems.mockRejectedValue(new Error('Server error'));
+        const user = userEvent.setup();
+        renderModal();
+
+        await user.type(await screen.findByRole('searchbox'), 'Attribute 1');
+        await user.click(await screen.findByRole('checkbox', { name: 'Attribute 10' }));
+        await user.click(screen.getByRole('button', { name: 'Select all (10)' }));
+
+        expect(await screen.findByText('Error selecting all matching attribute types')).toBeInTheDocument();
+        expect(screen.getByRole('tab', { name: 'Selected (1)' })).toBeInTheDocument();
+      });
     });
 
     it.each(['all', 'selected'])(

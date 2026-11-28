@@ -37,6 +37,21 @@
   min-block-size: 25rem;
 }
 
+// `TableToolbar` drops its className, so these are scoped by a wrapper instead.
+.batchActionsToolbar {
+  // The styleguide makes table toolbars absolute, which would lay the batch actions over the header row.
+  :global(.cds--table-toolbar) {
+    position: relative;
+    top: auto;
+  }
+
+  // Carbon paints the bar and its summary blue; match the styleguide's primary buttons on it.
+  :global(.cds--batch-actions),
+  :global(.cds--batch-summary) {
+    @include brand-03(background-color);
+  }
+}
+
 .pagination {
   margin-block-start: auto;
 }
