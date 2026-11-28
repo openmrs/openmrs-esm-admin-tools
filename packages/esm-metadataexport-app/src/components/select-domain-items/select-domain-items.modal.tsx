@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Button,
@@ -140,21 +140,37 @@ const SelectDomainItemsModal: React.FC<SelectDomainItemsModalProps> = ({
     (allTab.totalItemCount === allTab.itemsOnPage.length && allTab.itemsOnPage.every(isItemSelected)) ||
     (fetchedMatches?.searchKey === searchKey && fetchedMatches.items.every(isItemSelected));
 
+  // Identifies the latest select-all request, so a response that arrives after the selection was cleared is ignored.
+  const selectAllRequestIdRef = useRef(0);
+
   const selectAllMatches = async () => {
     if (isSelectingAllMatches) {
       return;
     }
+    const requestId = ++selectAllRequestIdRef.current;
     setIsSelectingAllMatches(true);
     setSelectAllMatchesError(null);
     try {
       const matches = await fetchAllMetadataItems(domain, debouncedSearchTerm, includeRetired);
-      setItemsSelected(matches, true);
-      setFetchedMatches({ searchKey, items: matches });
+      if (requestId === selectAllRequestIdRef.current) {
+        setItemsSelected(matches, true);
+        setFetchedMatches({ searchKey, items: matches });
+      }
     } catch (error) {
-      setSelectAllMatchesError(error);
+      if (requestId === selectAllRequestIdRef.current) {
+        setSelectAllMatchesError(error);
+      }
     } finally {
-      setIsSelectingAllMatches(false);
+      if (requestId === selectAllRequestIdRef.current) {
+        setIsSelectingAllMatches(false);
+      }
     }
+  };
+
+  const handleClearSelection = () => {
+    selectAllRequestIdRef.current++;
+    setIsSelectingAllMatches(false);
+    clearSelection();
   };
 
   const translateBatchActions = (id: string, { totalSelected = 0, totalCount = 0 } = {}) => {
@@ -250,7 +266,7 @@ const SelectDomainItemsModal: React.FC<SelectDomainItemsModalProps> = ({
                     totalSelected={selectedItemCount}
                     totalCount={allTab.totalItemCount}
                     onSelectAll={areAllMatchesSelected ? undefined : selectAllMatches}
-                    onCancel={clearSelection}
+                    onCancel={handleClearSelection}
                     translateWithId={translateBatchActions}
                   />
                 </TableToolbar>
@@ -338,7 +354,7 @@ const SelectDomainItemsModal: React.FC<SelectDomainItemsModalProps> = ({
               { count: selectedItemCount },
             )}
           </span>
-          <Button kind="ghost" size="sm" disabled={selectedItemCount === 0} onClick={clearSelection}>
+          <Button kind="ghost" size="sm" disabled={selectedItemCount === 0} onClick={handleClearSelection}>
             {t('clearSelection', 'Clear selection')}
           </Button>
         </div>
@@ -348,7 +364,7 @@ const SelectDomainItemsModal: React.FC<SelectDomainItemsModalProps> = ({
         <Button kind="secondary" onClick={closeModal}>
           {t('cancel', 'Cancel')}
         </Button>
-        <Button kind="primary" onClick={handleApply}>
+        <Button kind="primary" disabled={isSelectingAllMatches} onClick={handleApply}>
           {getApplyButtonLabel()}
         </Button>
       </ModalFooter>

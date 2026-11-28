@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SWRConfig } from 'swr';
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
@@ -449,6 +449,48 @@ describe('SelectDomainItemsModal', () => {
 
         expect(await screen.findByText('Error selecting all matching attribute types')).toBeInTheDocument();
         expect(screen.getByRole('tab', { name: 'Selected (1)' })).toBeInTheDocument();
+      });
+
+      describe('while the matches are loading', () => {
+        let resolveMatches: (items: Array<MetadataItem>) => void;
+
+        beforeEach(() => {
+          mockFetchAllMetadataItems.mockReturnValue(new Promise((resolve) => (resolveMatches = resolve)));
+        });
+
+        async function startSelectingAllMatches(user: ReturnType<typeof userEvent.setup>) {
+          await user.type(await screen.findByRole('searchbox'), 'Attribute 1');
+          await user.click(await screen.findByRole('checkbox', { name: 'Attribute 10' }));
+          await user.click(screen.getByRole('button', { name: 'Select all (10)' }));
+          expect(screen.getByRole('button', { name: 'Selecting all (10)…' })).toBeInTheDocument();
+        }
+
+        it('disables applying until they arrive', async () => {
+          const user = userEvent.setup();
+          renderModal();
+
+          await startSelectingAllMatches(user);
+          expect(screen.getByRole('button', { name: 'Include 1 selected' })).toBeDisabled();
+
+          await act(async () => resolveMatches(matchingAttributeTypes));
+          await user.click(screen.getByRole('button', { name: 'Include 10 selected' }));
+
+          expect(mockOnApply).toHaveBeenCalledWith(matchingAttributeTypes);
+        });
+
+        it('ignores them once the selection is cleared', async () => {
+          const user = userEvent.setup();
+          renderModal();
+
+          await startSelectingAllMatches(user);
+          await user.click(screen.getByRole('button', { name: 'Clear selection' }));
+          expect(screen.getByRole('button', { name: /Include all attribute types/ })).toBeEnabled();
+
+          await act(async () => resolveMatches(matchingAttributeTypes));
+
+          expect(screen.getByRole('tab', { name: 'Selected (0)' })).toBeInTheDocument();
+          expect(screen.getByRole('checkbox', { name: 'Attribute 10' })).not.toBeChecked();
+        });
       });
     });
 
