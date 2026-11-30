@@ -20,7 +20,7 @@ const { useMetadataItems: actualUseMetadataItems } =
 
 const mockUseMetadataItems = useMetadataItems as Mock;
 const mockUseMetadataItemsByUuid = useMetadataItemsByUuid as Mock;
-const mockFetchAllMetadataItems = fetchAllMetadataItems as Mock;
+const mockFetchAllMetadataItems = vi.mocked(fetchAllMetadataItems);
 const mockUseOpenmrsPagination = useOpenmrsPagination as Mock;
 const realUseOpenmrsPagination = mockUseOpenmrsPagination.getMockImplementation();
 const mockCloseModal = vi.fn();
