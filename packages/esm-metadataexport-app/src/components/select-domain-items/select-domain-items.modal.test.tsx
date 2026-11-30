@@ -472,8 +472,8 @@ describe('SelectDomainItemsModal', () => {
           await startSelectingAllMatches(user);
           expect(screen.getByRole('button', { name: 'Include 1 selected' })).toBeDisabled();
 
-          await act(async () => resolveMatches(matchingAttributeTypes));
-          await user.click(screen.getByRole('button', { name: 'Include 10 selected' }));
+          resolveMatches(matchingAttributeTypes);
+          await user.click(await screen.findByRole('button', { name: 'Include 10 selected' }));
 
           expect(mockOnApply).toHaveBeenCalledWith(matchingAttributeTypes);
         });
