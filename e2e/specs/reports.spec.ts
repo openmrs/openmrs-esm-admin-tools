@@ -1,19 +1,18 @@
 import { expect } from '@playwright/test';
-import { deleteReportRequest, getReportRequests, getSamplePatientUuid } from '../commands';
+import { deleteReportRequest, getSamplePatientUuid } from '../commands';
 import { test } from '../core';
 import { ReportsPage } from '../pages';
 
-let existingReportRequestUuids: Set<string>;
+let createdReportRequestUuid: string | undefined;
 
-test.beforeEach(async ({ api }) => {
-  const existing = await getReportRequests(api);
-  existingReportRequestUuids = new Set(existing.map((request) => request.uuid));
+test.beforeEach(() => {
+  createdReportRequestUuid = undefined;
 });
 
 test.afterEach(async ({ api }) => {
-  const current = await getReportRequests(api);
-  const created = current.filter((request) => !existingReportRequestUuids.has(request.uuid));
-  await Promise.all(created.map((request) => deleteReportRequest(api, request.uuid)));
+  if (createdReportRequestUuid) {
+    await deleteReportRequest(api, createdReportRequestUuid);
+  }
 });
 
 test('Request a report from the homepage nav', async ({ page, api }) => {
@@ -39,7 +38,15 @@ test('Request a report from the homepage nav', async ({ page, api }) => {
     await page.getByLabel('Report', { exact: true }).selectOption({ label: 'Patient Identifier Sticker' });
     await page.getByLabel('Patient UUID').fill(patientUuid);
     await page.getByLabel('Output format').selectOption({ label: 'Patient ID Sticker PDF' });
+    const reportRequestResponsePromise = page.waitForResponse(
+      (response) =>
+        response.url().includes('/ws/rest/v1/reportingrest/reportRequest') && response.request().method() === 'POST',
+    );
     await page.getByRole('button', { name: 'Run', exact: true }).click();
+    const reportRequestResponse = await reportRequestResponsePromise;
+    expect(reportRequestResponse.ok()).toBeTruthy();
+    const createdReportRequest = await reportRequestResponse.json();
+    createdReportRequestUuid = createdReportRequest?.uuid;
   });
 
   await test.step('Then I should see the report queued/ran confirmation and the report in the table', async () => {
