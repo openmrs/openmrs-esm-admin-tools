@@ -11,7 +11,7 @@ const RootComponent: React.FC = () => {
     <div className={styles.container}>
       <BrowserRouter basename={`${window.getOpenmrsSpaBase().slice(0, -1)}${basePath}`}>
         <Routes>
-          <Route path="/" element={<OverviewComponent />} />
+          <Route path="/" element={<OverviewComponent basePath={basePath} />} />
           <Route path="/scheduled-overview" element={<ScheduledOverviewComponent />} />
           <Route path="/reports-data-overview" element={<ReportsDataOverviewComponent />} />
         </Routes>

@@ -1,6 +1,7 @@
-import { defineConfigSchema, getAsyncLifecycle } from '@openmrs/esm-framework';
+import { defineConfigSchema, getAsyncLifecycle, getSyncLifecycle } from '@openmrs/esm-framework';
 import { moduleName } from './constants';
 import { configSchema } from './config-schema';
+import ReportsDashboardLink from './reports-dashboard-link.component';
 
 const options = {
   featureName: 'reports',
@@ -14,6 +15,10 @@ export function startupApp() {
 }
 
 export const root = getAsyncLifecycle(() => import('./reports.component'), options);
+
+export const reportsDashboard = getAsyncLifecycle(() => import('./reports-dashboard.component'), options);
+
+export const reportsDashboardLink = getSyncLifecycle(ReportsDashboardLink, options);
 
 export const reportsLink = getAsyncLifecycle(() => import('./reports-link'), options);
 
