@@ -52,9 +52,10 @@ describe('ConceptSearchInput', () => {
   it('should render search input with custom placeholder and label', () => {
     render(<ConceptSearchInput {...defaultProps} placeholder="Custom placeholder" labelText="Custom label" />);
 
-    expect(screen.getByRole('searchbox')).toHaveAttribute('placeholder', 'Custom placeholder');
-    expect(screen.getByRole('search', { name: 'Custom placeholder' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Custom label')).toBeInTheDocument();
+    expect(screen.getByRole('searchbox', { name: 'Custom label' })).toHaveAttribute(
+      'placeholder',
+      'Custom placeholder',
+    );
   });
 
   it('should show search results when typing', async () => {
