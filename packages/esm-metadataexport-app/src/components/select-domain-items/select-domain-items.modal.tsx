@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Button,
@@ -18,14 +18,16 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableBatchActions,
   TableSelectAll,
   TableSelectRow,
+  TableToolbar,
   Tag,
   Toggle,
 } from '@carbon/react';
 import { useDebounce } from '@openmrs/esm-framework';
 import { formatDomainLabel } from '../../domain-lookups/domain-lookups.resource';
-import { useMetadataItems, useMetadataItemsByUuid } from '../../items/items.resource';
+import { fetchAllMetadataItems, useMetadataItems, useMetadataItemsByUuid } from '../../items/items.resource';
 import type { MetadataDomain, MetadataItem } from '../../types';
 import styles from './select-domain-items.modal.scss';
 
@@ -126,6 +128,64 @@ const SelectDomainItemsModal: React.FC<SelectDomainItemsModalProps> = ({
   const isAllTabLoading = isLoadingSearchResults || isWaitingForSearchToStart;
   const isSelectedTabLoading = Boolean(debouncedSearchTerm) && isLookingUpItems;
 
+  const [isSelectingAllMatches, setIsSelectingAllMatches] = useState(false);
+  const [selectAllMatchesError, setSelectAllMatchesError] = useState<Error>(null);
+  const [fetchedMatches, setFetchedMatches] = useState<{ searchKey: string; items: Array<MetadataItem> }>(null);
+  const searchKey = `${debouncedSearchTerm}|${includeRetired}`;
+
+  // The header checkbox only reaches the current page, so a search offers to select every match across its pages.
+  const shouldShowBatchActions =
+    isAllTabActive && Boolean(debouncedSearchTerm) && !isAllTabLoading && allTab.itemsOnPage.some(isItemSelected);
+  const areAllMatchesSelected =
+    (allTab.totalItemCount === allTab.itemsOnPage.length && allTab.itemsOnPage.every(isItemSelected)) ||
+    (fetchedMatches?.searchKey === searchKey && fetchedMatches.items.every(isItemSelected));
+
+  // Identifies the latest select-all request, so a response that arrives after the selection was cleared is ignored.
+  const selectAllRequestIdRef = useRef(0);
+
+  const selectAllMatches = async () => {
+    if (isSelectingAllMatches) {
+      return;
+    }
+    const requestId = ++selectAllRequestIdRef.current;
+    setIsSelectingAllMatches(true);
+    setSelectAllMatchesError(null);
+    try {
+      const matches = await fetchAllMetadataItems(domain, debouncedSearchTerm, includeRetired);
+      if (requestId === selectAllRequestIdRef.current) {
+        setItemsSelected(matches, true);
+        setFetchedMatches({ searchKey, items: matches });
+      }
+    } catch (error) {
+      if (requestId === selectAllRequestIdRef.current) {
+        setSelectAllMatchesError(error);
+      }
+    } finally {
+      if (requestId === selectAllRequestIdRef.current) {
+        setIsSelectingAllMatches(false);
+      }
+    }
+  };
+
+  const handleClearSelection = () => {
+    selectAllRequestIdRef.current++;
+    setIsSelectingAllMatches(false);
+    clearSelection();
+  };
+
+  const translateBatchActions = (id: string, { totalSelected = 0, totalCount = 0 } = {}) => {
+    switch (id) {
+      case 'carbon.table.batch.cancel':
+        return t('cancel', 'Cancel');
+      case 'carbon.table.batch.selectAll':
+        return isSelectingAllMatches
+          ? t('selectingAllMatches', 'Selecting all ({{count}})…', { count: totalCount })
+          : t('selectAllMatches', 'Select all ({{count}})', { count: totalCount });
+      default:
+        return t('itemsSelected', '{{count}} selected', { count: totalSelected });
+    }
+  };
+
   const handleApply = useCallback(() => {
     onApply(selectedItems);
     closeModal();
@@ -142,10 +202,18 @@ const SelectDomainItemsModal: React.FC<SelectDomainItemsModalProps> = ({
     ? t('all', 'All')
     : t('allCount', 'All ({{count}})', { count: searchResultCount });
 
-  const applyButtonLabel =
-    selectedItemCount > 0
-      ? t('includeSelectedItems', 'Include {{count}} selected', { count: selectedItemCount })
-      : t('includeAllDomainItems', 'Include all {{domain}}', { domain: lowercaseDomainLabel });
+  const getApplyButtonLabel = () => {
+    if (selectedItemCount > 0) {
+      return t('includeSelectedItems', 'Include {{count}} selected', { count: selectedItemCount });
+    }
+    // An empty selection exports the whole domain, not just what the search shows.
+    if (trimmedSearchTerm) {
+      return t('includeAllDomainItemsNotJustMatches', 'Include all {{domain}}, not just matches', {
+        domain: lowercaseDomainLabel,
+      });
+    }
+    return t('includeAllDomainItems', 'Include all {{domain}}', { domain: lowercaseDomainLabel });
+  };
 
   const renderTabContent = () => {
     if (isAllTabActive && searchError) {
@@ -176,8 +244,35 @@ const SelectDomainItemsModal: React.FC<SelectDomainItemsModalProps> = ({
 
     return (
       <>
+        {selectAllMatchesError && (
+          <InlineNotification
+            kind="error"
+            lowContrast
+            title={t('errorSelectingAllMatches', 'Error selecting all matching {{domain}}', {
+              domain: lowercaseDomainLabel,
+            })}
+            subtitle={selectAllMatchesError.message}
+            onClose={() => setSelectAllMatchesError(null)}
+          />
+        )}
         <ItemsTable
           domain={domain}
+          toolbar={
+            shouldShowBatchActions && (
+              <div className={styles.batchActionsToolbar}>
+                <TableToolbar>
+                  <TableBatchActions
+                    shouldShowBatchActions
+                    totalSelected={selectedItemCount}
+                    totalCount={allTab.totalItemCount}
+                    onSelectAll={areAllMatchesSelected ? undefined : selectAllMatches}
+                    onCancel={handleClearSelection}
+                    translateWithId={translateBatchActions}
+                  />
+                </TableToolbar>
+              </div>
+            )
+          }
           items={activeTab.itemsOnPage}
           isItemSelected={isItemSelected}
           isItemUnavailable={isItemUnavailable}
@@ -259,7 +354,7 @@ const SelectDomainItemsModal: React.FC<SelectDomainItemsModalProps> = ({
               { count: selectedItemCount },
             )}
           </span>
-          <Button kind="ghost" size="sm" disabled={selectedItemCount === 0} onClick={clearSelection}>
+          <Button kind="ghost" size="sm" disabled={selectedItemCount === 0} onClick={handleClearSelection}>
             {t('clearSelection', 'Clear selection')}
           </Button>
         </div>
@@ -269,8 +364,8 @@ const SelectDomainItemsModal: React.FC<SelectDomainItemsModalProps> = ({
         <Button kind="secondary" onClick={closeModal}>
           {t('cancel', 'Cancel')}
         </Button>
-        <Button kind="primary" onClick={handleApply}>
-          {applyButtonLabel}
+        <Button kind="primary" disabled={isSelectingAllMatches} onClick={handleApply}>
+          {getApplyButtonLabel()}
         </Button>
       </ModalFooter>
     </>
@@ -279,6 +374,7 @@ const SelectDomainItemsModal: React.FC<SelectDomainItemsModalProps> = ({
 
 interface ItemsTableProps {
   domain: MetadataDomain;
+  toolbar?: React.ReactNode;
   items: Array<MetadataItem>;
   isItemSelected: (item: MetadataItem) => boolean;
   isItemUnavailable: (item: MetadataItem) => boolean;
@@ -288,6 +384,7 @@ interface ItemsTableProps {
 
 const ItemsTable: React.FC<ItemsTableProps> = ({
   domain,
+  toolbar,
   items,
   isItemSelected,
   isItemUnavailable,
@@ -302,6 +399,7 @@ const ItemsTable: React.FC<ItemsTableProps> = ({
   return (
     <>
       <TableContainer>
+        {toolbar}
         <Table size="md">
           <TableHead>
             <TableRow>
