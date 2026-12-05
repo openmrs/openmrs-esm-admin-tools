@@ -45,7 +45,6 @@ const CronDatePicker: React.FC<CronDatePickerProps> = ({ value, onChange }) => {
         datePickerType="single"
         value={valueInternal}
         invalid={validationState.invalid}
-        invalidText={t(validationState.invalidText)}
         onChange={([selectedDate]) => {
           setValueInternal(selectedDate);
         }}

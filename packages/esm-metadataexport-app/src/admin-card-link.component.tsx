@@ -1,4 +1,4 @@
-import React, { type MouseEvent } from 'react';
+import React, { type KeyboardEvent, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Layer, ClickableTile } from '@carbon/react';
 import { ArrowRightIcon, navigate } from '@openmrs/esm-framework';
@@ -7,8 +7,8 @@ const metadataExportUrl = `${window.spaBase}/metadata-export`;
 
 // Navigate client-side on a plain left click; modified clicks fall through
 // to the anchor so they open a new tab or window as usual.
-function handleClick(event: MouseEvent) {
-  if (event.button === 0 && !event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey) {
+function handleClick(event: MouseEvent | KeyboardEvent) {
+  if ('button' in event && event.button === 0 && !event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey) {
     event.preventDefault();
     navigate({ to: metadataExportUrl });
   }
