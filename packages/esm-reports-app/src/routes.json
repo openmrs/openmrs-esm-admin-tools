@@ -13,13 +13,13 @@
       "component": "reportsDashboardLink",
       "meta": {
         "name": "reports",
-        "slot": "reports-dashboard-slot",
+        "slot": "home-reports-dashboard-slot",
         "title": "Reports"
       }
     },
     {
       "name": "reports-dashboard",
-      "slot": "reports-dashboard-slot",
+      "slot": "home-reports-dashboard-slot",
       "component": "reportsDashboard"
     },
     {

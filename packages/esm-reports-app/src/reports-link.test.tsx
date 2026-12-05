@@ -1,14 +1,10 @@
 import React from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { navigate } from '@openmrs/esm-framework';
 import ReportsLink from './reports-link';
 
 describe('ReportsLink', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it('renders the Report configuration card pointing to scheduled reports', () => {
     render(<ReportsLink />);
 
