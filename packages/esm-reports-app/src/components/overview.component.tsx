@@ -40,7 +40,11 @@ import { PRIVILEGE_SYSTEM_DEVELOPER } from '../constants';
 import styles from './reports.scss';
 import { type ConfigObject } from '../config-schema';
 
-const OverviewComponent: React.FC = () => {
+interface OverviewComponentProps {
+  basePath?: string;
+}
+
+const OverviewComponent: React.FC<OverviewComponentProps> = ({ basePath = '/home/reports' }) => {
   const { t } = useTranslation();
   const currentSession = useSession();
   const { webPreviewViewReportUrl } = useConfig<ConfigObject>();
@@ -334,18 +338,9 @@ const OverviewComponent: React.FC = () => {
             <Overlay />
             <Button
               className={styles.mainActionButton}
-              iconDescription="Report schedule"
+              iconDescription={t('viewReports', 'Reports Webview')}
               kind="ghost"
-              onClick={() => navigate({ to: `\${openmrsSpaBase}/reports/scheduled-overview` })}
-              renderIcon={() => <Calendar size={16} className={styles.actionButtonIcon} />}
-            >
-              {t('reportSchedule', 'Report schedule')}
-            </Button>
-            <Button
-              className={styles.mainActionButton}
-              iconDescription="Report schedule"
-              kind="ghost"
-              onClick={() => navigate({ to: `\${openmrsSpaBase}/reports/reports-data-overview` })}
+              onClick={() => navigate({ to: `\${openmrsSpaBase}${basePath}/reports-data-overview` })}
               renderIcon={() => <Calendar size={16} className={styles.actionButtonIcon} />}
             >
               {t('viewReports', 'Reports Webview')}
