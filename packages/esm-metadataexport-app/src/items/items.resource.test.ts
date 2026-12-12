@@ -1,26 +1,47 @@
 import { renderHook, waitFor } from '@testing-library/react';
-import { OpenmrsFetchError, openmrsFetch } from '@openmrs/esm-framework';
+import { OpenmrsFetchError, openmrsFetch, useOpenmrsFetchAll } from '@openmrs/esm-framework';
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
-import { fetchAllMetadataItems, useMetadataItemCount, useMetadataItemsByUuid } from './items.resource';
+import { useAllMetadataItems, useMetadataItemCount, useMetadataItemsByUuid } from './items.resource';
 
 const mockOpenmrsFetch = openmrsFetch as Mock;
+const mockUseOpenmrsFetchAll = useOpenmrsFetchAll as Mock;
+const realUseOpenmrsFetchAll = mockUseOpenmrsFetchAll.getMockImplementation();
 
-describe('fetchAllMetadataItems', () => {
-  it('follows the next links until the last page', async () => {
+describe('useAllMetadataItems', () => {
+  beforeEach(() => {
+    mockUseOpenmrsFetchAll.mockImplementation((url, options) =>
+      realUseOpenmrsFetchAll(url, { ...options, fetcher: mockOpenmrsFetch }),
+    );
+  });
+
+  it('follows the next links and returns the items once the last page is in', async () => {
     const item = (uuid: string) => ({ uuid, display: uuid, domain: 'CONCEPTS', retired: false });
     mockOpenmrsFetch
-      .mockResolvedValueOnce({ data: { results: [item('uuid-1'), item('uuid-2')], links: [{ rel: 'next' }] } })
-      .mockResolvedValueOnce({ data: { results: [item('uuid-3')], links: [{ rel: 'prev' }] } });
+      .mockResolvedValueOnce({
+        data: {
+          results: [item('uuid-1'), item('uuid-2')],
+          links: [{ rel: 'next', uri: 'http://localhost/ws/rest/v1/metadataexport/items?q=hiv&startIndex=2' }],
+        },
+      })
+      .mockResolvedValueOnce({
+        data: { results: [item('uuid-3')], links: [{ rel: 'prev', uri: 'http://localhost/' }] },
+      });
 
-    const items = await fetchAllMetadataItems('CONCEPTS', 'hiv', false);
+    const { result } = renderHook(() => useAllMetadataItems('CONCEPTS', 'hiv', false, true));
 
-    expect(items.map((item) => item.uuid)).toEqual(['uuid-1', 'uuid-2', 'uuid-3']);
+    await waitFor(() => expect(result.current.items?.map((item) => item.uuid)).toEqual(['uuid-1', 'uuid-2', 'uuid-3']));
     expect(mockOpenmrsFetch).toHaveBeenCalledTimes(2);
     const [firstUrl, secondUrl] = mockOpenmrsFetch.mock.calls.map(([url]) => url);
     expect(firstUrl).toContain('q=hiv');
     expect(firstUrl).toContain('limit=100');
-    expect(firstUrl).toContain('startIndex=0');
     expect(secondUrl).toContain('startIndex=2');
+  });
+
+  it('does not fetch until told to', () => {
+    const { result } = renderHook(() => useAllMetadataItems('CONCEPTS', 'hiv', false, false));
+
+    expect(result.current.items).toBeUndefined();
+    expect(mockOpenmrsFetch).not.toHaveBeenCalled();
   });
 });
 
