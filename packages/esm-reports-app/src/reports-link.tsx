@@ -12,7 +12,14 @@ export default function ReportsLink() {
   // Navigate client-side on a plain left click; modified clicks fall through
   // to the anchor so they open a new tab or window as usual.
   function handleClick(event: MouseEvent | KeyboardEvent) {
-    if ('button' in event && event.button === 0 && !event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey) {
+    if (
+      'button' in event &&
+      event.button === 0 &&
+      !event.ctrlKey &&
+      !event.shiftKey &&
+      !event.altKey &&
+      !event.metaKey
+    ) {
       event.preventDefault();
       navigate({ to: reportConfigurationUrl });
     }
