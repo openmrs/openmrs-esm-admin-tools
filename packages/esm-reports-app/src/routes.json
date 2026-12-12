@@ -8,6 +8,21 @@
   },
   "extensions": [
     {
+      "name": "reports-dashboard-link",
+      "slot": "homepage-dashboard-slot",
+      "component": "reportsDashboardLink",
+      "meta": {
+        "name": "reports",
+        "slot": "home-reports-dashboard-slot",
+        "title": "Reports"
+      }
+    },
+    {
+      "name": "reports-dashboard",
+      "slot": "home-reports-dashboard-slot",
+      "component": "reportsDashboard"
+    },
+    {
       "name": "admin-report-link",
       "slot": "system-admin-page-card-link-slot",
       "component": "reportsLink"
