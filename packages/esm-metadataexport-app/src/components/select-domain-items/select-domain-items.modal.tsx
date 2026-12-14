@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Button,
@@ -27,7 +27,7 @@ import {
 } from '@carbon/react';
 import { useDebounce } from '@openmrs/esm-framework';
 import { formatDomainLabel } from '../../domain-lookups/domain-lookups.resource';
-import { useAllMetadataItems, useMetadataItems, useMetadataItemsByUuid } from '../../items/items.resource';
+import { fetchAllMetadataItems, useMetadataItems, useMetadataItemsByUuid } from '../../items/items.resource';
 import type { MetadataDomain, MetadataItem } from '../../types';
 import styles from './select-domain-items.modal.scss';
 
@@ -128,27 +128,10 @@ const SelectDomainItemsModal: React.FC<SelectDomainItemsModalProps> = ({
   const isAllTabLoading = isLoadingSearchResults || isWaitingForSearchToStart;
   const isSelectedTabLoading = Boolean(debouncedSearchTerm) && isLookingUpItems;
 
-  const [selectAllSearchKey, setSelectAllSearchKey] = useState<string>(null);
+  const [isSelectingAllMatches, setIsSelectingAllMatches] = useState(false);
+  const [selectAllMatchesError, setSelectAllMatchesError] = useState<Error>(null);
   const [fetchedMatches, setFetchedMatches] = useState<{ searchKey: string; items: Array<MetadataItem> }>(null);
   const searchKey = `${debouncedSearchTerm}|${includeRetired}`;
-
-  // Turned on by "Select all" for the current search. Changing the search or clearing the selection
-  // turns it off, so matches that arrive afterwards are ignored.
-  const {
-    items: allMatches,
-    error: selectAllMatchesError,
-    mutate: retrySelectAllMatches,
-  } = useAllMetadataItems(domain, debouncedSearchTerm, includeRetired, selectAllSearchKey === searchKey);
-  const isSelectingAllMatches = selectAllSearchKey === searchKey && !selectAllMatchesError;
-
-  // `allMatches` is a new array on every render, so the request is turned off once the matches are selected.
-  useEffect(() => {
-    if (allMatches) {
-      setItemsSelected(allMatches, true);
-      setFetchedMatches({ searchKey: selectAllSearchKey, items: allMatches });
-      setSelectAllSearchKey(null);
-    }
-  }, [allMatches, selectAllSearchKey, setItemsSelected]);
 
   // The header checkbox only reaches the current page, so a search offers to select every match across its pages.
   const shouldShowBatchActions =
@@ -157,17 +140,53 @@ const SelectDomainItemsModal: React.FC<SelectDomainItemsModalProps> = ({
     (allTab.totalItemCount === allTab.itemsOnPage.length && allTab.itemsOnPage.every(isItemSelected)) ||
     (fetchedMatches?.searchKey === searchKey && fetchedMatches.items.every(isItemSelected));
 
-  const selectAllMatches = () => {
-    if (selectAllMatchesError) {
-      retrySelectAllMatches();
-    } else {
-      setSelectAllSearchKey(searchKey);
+  // Identifies the latest select-all request, so a response that arrives after the user changed the search
+  // or the selection is ignored instead of undoing that change.
+  const selectAllRequestIdRef = useRef(0);
+
+  const cancelSelectingAllMatches = useCallback(() => {
+    selectAllRequestIdRef.current++;
+    setIsSelectingAllMatches(false);
+  }, []);
+
+  useEffect(() => {
+    cancelSelectingAllMatches();
+  }, [cancelSelectingAllMatches, trimmedSearchTerm, includeRetired]);
+
+  const selectAllMatches = async () => {
+    if (isSelectingAllMatches) {
+      return;
+    }
+    const requestId = ++selectAllRequestIdRef.current;
+    setIsSelectingAllMatches(true);
+    setSelectAllMatchesError(null);
+    try {
+      const matches = await fetchAllMetadataItems(domain, debouncedSearchTerm, includeRetired);
+      if (requestId === selectAllRequestIdRef.current) {
+        setItemsSelected(matches, true);
+        setFetchedMatches({ searchKey, items: matches });
+      }
+    } catch (error) {
+      if (requestId === selectAllRequestIdRef.current) {
+        setSelectAllMatchesError(error);
+      }
+    } finally {
+      if (requestId === selectAllRequestIdRef.current) {
+        setIsSelectingAllMatches(false);
+      }
     }
   };
 
   const handleClearSelection = () => {
-    setSelectAllSearchKey(null);
+    cancelSelectingAllMatches();
     clearSelection();
+  };
+
+  const handleItemsSelectedChange = (items: Array<MetadataItem>, isSelected: boolean) => {
+    if (!isSelected) {
+      cancelSelectingAllMatches();
+    }
+    setItemsSelected(items, isSelected);
   };
 
   const translateBatchActions = (id: string, { totalSelected = 0, totalCount = 0 } = {}) => {
@@ -249,7 +268,7 @@ const SelectDomainItemsModal: React.FC<SelectDomainItemsModalProps> = ({
               domain: lowercaseDomainLabel,
             })}
             subtitle={selectAllMatchesError.message}
-            onClose={() => setSelectAllSearchKey(null)}
+            onClose={() => setSelectAllMatchesError(null)}
           />
         )}
         <ItemsTable
@@ -273,7 +292,7 @@ const SelectDomainItemsModal: React.FC<SelectDomainItemsModalProps> = ({
           items={activeTab.itemsOnPage}
           isItemSelected={isItemSelected}
           isItemUnavailable={isItemUnavailable}
-          onItemsSelectedChange={setItemsSelected}
+          onItemsSelectedChange={handleItemsSelectedChange}
           emptyStateText={
             isAllTabActive || (debouncedSearchTerm && selectedItemCount > 0)
               ? t('noMatchingItems', 'No {{domain}} match your search', { domain: lowercaseDomainLabel })

@@ -3,8 +3,8 @@ import {
   type FetchResponse,
   OpenmrsFetchError,
   openmrsFetch,
+  openmrsFetchAll,
   restBaseUrl,
-  useOpenmrsFetchAll,
   useOpenmrsPagination,
 } from '@openmrs/esm-framework';
 import type { MetadataDomain, MetadataItem } from '../types';
@@ -37,25 +37,16 @@ export function useMetadataItems(
 }
 
 /**
- * Fetches every item of a domain that matches a search, for selecting all of them at once. The server
- * returns at most 100 items per request, so this follows the `next` links, and `items` stays undefined
- * until the last page is in. Nothing is fetched until `shouldFetch` is true.
+ * Fetches every item of a domain that matches a search, for selecting all of them at once.
  */
-export function useAllMetadataItems(
-  domain: MetadataDomain,
-  searchTerm: string,
-  includeRetired: boolean,
-  shouldFetch: boolean,
-) {
+export async function fetchAllMetadataItems(domain: MetadataDomain, searchTerm: string, includeRetired: boolean) {
   const searchParams = new URLSearchParams({ domain, includeAll: String(includeRetired), v: 'default', limit: '100' });
   if (searchTerm) {
     searchParams.set('q', searchTerm);
   }
-  const apiUrl = shouldFetch ? `${metadataItemsUrl}?${searchParams.toString()}` : null;
 
-  const { data, error, mutate } = useOpenmrsFetchAll<MetadataItem>(apiUrl);
-
-  return { items: data, error, mutate };
+  const { data } = await openmrsFetchAll<MetadataItem>(`${metadataItemsUrl}?${searchParams.toString()}`);
+  return data.results;
 }
 
 /**
