@@ -130,15 +130,39 @@ const SelectDomainItemsModal: React.FC<SelectDomainItemsModalProps> = ({
 
   const [isSelectingAllMatches, setIsSelectingAllMatches] = useState(false);
   const [selectAllMatchesError, setSelectAllMatchesError] = useState<Error>(null);
-  const [fetchedMatches, setFetchedMatches] = useState<{ searchKey: string; items: Array<MetadataItem> }>(null);
   const searchKey = `${debouncedSearchTerm}|${includeRetired}`;
+
+  // The matches of the current search seen so far, from the pages shown and from "Select all", so the
+  // matches count as all selected once each one has been seen and selected, whichever page it was on.
+  const [knownMatches, setKnownMatches] = useState<{ searchKey: string; itemsByUuid: Map<string, MetadataItem> }>(null);
+  const addKnownMatches = useCallback(
+    (items: Array<MetadataItem>) =>
+      setKnownMatches((previousMatches) => {
+        const isSameSearch = previousMatches?.searchKey === searchKey;
+        if (isSameSearch && items.every((item) => previousMatches.itemsByUuid.has(item.uuid))) {
+          return previousMatches;
+        }
+        const itemsByUuid = new Map(isSameSearch ? previousMatches.itemsByUuid : []);
+        items.forEach((item) => itemsByUuid.set(item.uuid, item));
+        return { searchKey, itemsByUuid };
+      }),
+    [searchKey],
+  );
+
+  useEffect(() => {
+    // While a new search loads, the previous search's rows are still handed back.
+    if (!isLoadingSearchResults) {
+      addKnownMatches(searchResults);
+    }
+  }, [addKnownMatches, isLoadingSearchResults, searchResults]);
 
   // The header checkbox only reaches the current page, so a search offers to select every match across its pages.
   const shouldShowBatchActions =
     isAllTabActive && Boolean(debouncedSearchTerm) && !isAllTabLoading && allTab.itemsOnPage.some(isItemSelected);
   const areAllMatchesSelected =
-    (allTab.totalItemCount === allTab.itemsOnPage.length && allTab.itemsOnPage.every(isItemSelected)) ||
-    (fetchedMatches?.searchKey === searchKey && fetchedMatches.items.every(isItemSelected));
+    knownMatches?.searchKey === searchKey &&
+    knownMatches.itemsByUuid.size >= allTab.totalItemCount &&
+    Array.from(knownMatches.itemsByUuid.values()).every(isItemSelected);
 
   // Identifies the latest select-all request, so a response that arrives after the user changed the search
   // or the selection is ignored instead of undoing that change.
@@ -164,7 +188,7 @@ const SelectDomainItemsModal: React.FC<SelectDomainItemsModalProps> = ({
       const matches = await fetchAllMetadataItems(domain, debouncedSearchTerm, includeRetired);
       if (requestId === selectAllRequestIdRef.current) {
         setItemsSelected(matches, true);
-        setFetchedMatches({ searchKey, items: matches });
+        addKnownMatches(matches);
       }
     } catch (error) {
       if (requestId === selectAllRequestIdRef.current) {

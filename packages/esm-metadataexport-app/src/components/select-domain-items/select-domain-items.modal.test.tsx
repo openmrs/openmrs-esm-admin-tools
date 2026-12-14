@@ -438,6 +438,22 @@ describe('SelectDomainItemsModal', () => {
         expect(screen.queryByRole('button', { name: 'Select all (10)' })).not.toBeInTheDocument();
       });
 
+      it('stops offering it once every match is selected page by page', async () => {
+        const user = userEvent.setup();
+        renderModal();
+
+        await user.type(await screen.findByRole('searchbox'), 'Attribute 1');
+        await user.click(await screen.findByRole('checkbox', { name: 'Select all on this page' }));
+        expect(screen.getByRole('button', { name: 'Select all (10)' })).toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Next page' }));
+        await user.click(await screen.findByRole('checkbox', { name: 'Select all on this page' }));
+
+        expect(screen.getByRole('tab', { name: 'Selected (10)' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Select all (10)' })).not.toBeInTheDocument();
+        expect(mockFetchAllMetadataItems).not.toHaveBeenCalled();
+      });
+
       it('shows an error when the matches fail to load', async () => {
         mockFetchAllMetadataItems.mockRejectedValue(new Error('Server error'));
         const user = userEvent.setup();
