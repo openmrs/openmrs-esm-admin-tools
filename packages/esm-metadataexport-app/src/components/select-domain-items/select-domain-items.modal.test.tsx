@@ -483,7 +483,7 @@ describe('SelectDomainItemsModal', () => {
           renderModal();
 
           await startSelectingAllMatches(user);
-          await user.click(screen.getByRole('button', { name: 'Clear selection' }));
+          await user.click(screen.getAllByRole('button', { name: 'Clear selection' })[0]);
           expect(screen.getByRole('button', { name: /Include all attribute types/ })).toBeEnabled();
 
           await act(async () => resolveMatches(matchingAttributeTypes));

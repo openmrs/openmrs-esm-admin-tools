@@ -192,7 +192,7 @@ const SelectDomainItemsModal: React.FC<SelectDomainItemsModalProps> = ({
   const translateBatchActions = (id: string, { totalSelected = 0, totalCount = 0 } = {}) => {
     switch (id) {
       case 'carbon.table.batch.cancel':
-        return t('cancel', 'Cancel');
+        return t('clearSelection', 'Clear selection');
       case 'carbon.table.batch.selectAll':
         return isSelectingAllMatches
           ? t('selectingAllMatches', 'Selecting all ({{count}})…', { count: totalCount })
