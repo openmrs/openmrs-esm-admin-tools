@@ -59,7 +59,6 @@
   "reportPreservingErrorMsg": "Fehler beim Sichern des Berichts",
   "reportRanSuccessfully": "Der Bericht wurde erfolgreich ausgeführt",
   "reports": "Berichte",
-  "reportSchedule": "Berichtsplan",
   "reportScheduled": "Bericht geplant",
   "reportScheduleDeletedSuccessfully": "Der Berichtsplan wurde erfolgreich gelöscht",
   "reportScheduleDeletingErrorMsg": "Fehler beim Löschen eines Berichtsplans",
