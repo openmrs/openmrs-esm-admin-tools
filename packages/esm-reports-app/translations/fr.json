@@ -55,7 +55,6 @@
   "reportPreservingErrorMsg": "Erreur lors de la conservation du rapport",
   "reportRanSuccessfully": "Le rapport a été exécuté avec succès",
   "reports": "Rapports",
-  "reportSchedule": "Planification des rapports",
   "reportScheduled": "Rapport planifié",
   "reportScheduleDeletedSuccessfully": "La planification du rapport a été supprimée avec succès.",
   "reportScheduleDeletingErrorMsg": "Erreur lors de la suppression de la planification du rapport",
