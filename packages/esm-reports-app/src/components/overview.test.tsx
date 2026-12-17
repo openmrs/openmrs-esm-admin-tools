@@ -3,7 +3,7 @@ import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { renderWithSwr } from '@tools/test-helpers';
 import { waitForLoadingToFinish } from '@tools/index';
-import { openmrsFetch, type Session, useConfig, useSession } from '@openmrs/esm-framework';
+import { navigate, openmrsFetch, type Session, useConfig, useSession } from '@openmrs/esm-framework';
 import OverviewComponent from './overview.component';
 import { mockReports, mockSession } from '@mocks/index';
 import { useReports } from './reports.resource';
@@ -168,5 +168,31 @@ describe('OverviewComponent', () => {
 
     const viewButtons = screen.queryAllByText('View');
     expect(viewButtons).toHaveLength(0);
+  });
+
+  it('does not render Report schedule and navigates to homepage Reports Webview by default', async () => {
+    mockUseConfig.mockReturnValue({
+      webPreviewViewReportUrl: '',
+    });
+
+    mockUseReports.mockReturnValue({
+      reports: mockReports,
+      reportsTotalCount: mockReports.length,
+      error: null,
+      isValidating: false,
+      mutateReports: vi.fn(),
+    });
+
+    renderWithSwr(<OverviewComponent />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Actions')).toBeInTheDocument();
+    });
+
+    expect(screen.queryByRole('button', { name: /report schedule/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /run reports/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /reports webview/i }));
+    expect(navigate).toHaveBeenCalledWith({ to: '${openmrsSpaBase}/home/reports/reports-data-overview' });
   });
 });
