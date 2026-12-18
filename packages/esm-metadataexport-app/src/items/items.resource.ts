@@ -3,6 +3,7 @@ import {
   type FetchResponse,
   OpenmrsFetchError,
   openmrsFetch,
+  openmrsFetchAll,
   restBaseUrl,
   useOpenmrsPagination,
 } from '@openmrs/esm-framework';
@@ -33,6 +34,19 @@ export function useMetadataItems(
   );
 
   return { items: data ?? [], totalCount, currentPage, goTo, isLoading, isValidating, error };
+}
+
+/**
+ * Fetches every item of a domain that matches a search, for selecting all of them at once.
+ */
+export async function fetchAllMetadataItems(domain: MetadataDomain, searchTerm: string, includeRetired: boolean) {
+  const searchParams = new URLSearchParams({ domain, includeAll: String(includeRetired), v: 'default', limit: '100' });
+  if (searchTerm) {
+    searchParams.set('q', searchTerm);
+  }
+
+  const { data } = await openmrsFetchAll<MetadataItem>(`${metadataItemsUrl}?${searchParams.toString()}`);
+  return data.results;
 }
 
 /**
