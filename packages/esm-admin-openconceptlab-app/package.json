@@ -7,9 +7,9 @@
   "main": "src/index.ts",
   "source": true,
   "scripts": {
-    "start": "node init && openmrs develop",
+    "start": "openmrs develop",
     "serve": "webpack serve --mode=development",
-    "build": "node init && webpack --mode production",
+    "build": "webpack --mode production",
     "analyze": "webpack --mode=production --env.analyze=true",
     "lint": "eslint src --ext js,jsx,ts,tsx",
     "test": "cross-env TZ=UTC jest --config jest.config.js --verbose false --passWithNoTests --color",
