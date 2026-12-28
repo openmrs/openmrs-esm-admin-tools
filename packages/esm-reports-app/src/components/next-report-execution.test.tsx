@@ -21,6 +21,8 @@ describe('NextReportExecution', () => {
     ['0 30 8 * * ?', '2026-12-28 08:30'],
     ['0 30 8 L * ?', '2026-12-31 08:30'],
     ['0 30 8 15 1 ? 2027', '2027-01-15 08:30'],
+    ['0 30 8 15  1 ?', '2027-01-15 08:30'],
+    [' 0  30 8 ? *  6 ', '2027-01-01 08:30'],
   ])('shows the next run of %s as %s', (schedule, nextRun) => {
     render(<NextReportExecution schedule={schedule} currentDate={monday} />);
     expect(screen.getByText(nextRun)).toBeInTheDocument();

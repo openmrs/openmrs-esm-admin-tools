@@ -31,7 +31,7 @@ export function parseOpenMRSCron(expression: string): OpenMRSCron {
  * Names (`MON-FRI`), steps (`/2`) and the week of the month (`#3`) mean the same in both and stay as they are.
  */
 export function toZeroBasedDaysOfWeek(expression: string): string {
-  const tokens = expression.split(' ');
+  const tokens = expression.trim().split(/\s+/);
   tokens[5] = tokens[5]?.replace(/(^|[,-])(\d)/g, (_, separator, day) => `${separator}${Number(day) - 1}`);
   return tokens.join(' ');
 }
