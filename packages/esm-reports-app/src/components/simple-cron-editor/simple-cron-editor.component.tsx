@@ -1,6 +1,4 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import dayjs from 'dayjs';
-import utc from 'dayjs/plugin/utc';
 import { Select, SelectItem, TextInput } from '@carbon/react';
 import { useTranslation } from 'react-i18next';
 import { type Time } from '../../utils/time-utils';
@@ -22,8 +20,6 @@ import {
   type CronField,
 } from './commons';
 import styles from './simple-cron-editor.scss';
-
-dayjs.extend(utc);
 
 interface SimpleCronEditorProps {
   initialCron: string;
@@ -64,12 +60,8 @@ function getEditorState(initialCron: string): EditorState {
   } else if (scheduleType === ST_ONCE) {
     return {
       scheduleType,
-      date: dayjs()
-        .utc()
-        .set('year', parseInt(openMRSCron.year))
-        .set('month', parseInt(openMRSCron.month) - 1)
-        .set('date', parseInt(openMRSCron.day))
-        .toDate(),
+      // A local date, because the date picker and buildCron read it in the time zone of the browser
+      date: new Date(parseInt(openMRSCron.year), parseInt(openMRSCron.month) - 1, parseInt(openMRSCron.day)),
       selectedDayOfMonth: undefined,
       selectedDaysOfWeek: [],
       time: { hours: parseInt(openMRSCron.hours), minutes: parseInt(openMRSCron.minutes) },
