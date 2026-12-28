@@ -91,8 +91,7 @@ function getEditorState(initialCron: string): EditorState {
       selectedDayOfMonth: undefined,
       selectedDaysOfWeek: openMRSCron.dayOfWeek
         .split(',')
-        .map((dayId) => parseInt(dayId))
-        .map((dayId) => DAYS_OF_WEEK[dayId]),
+        .map((dayId) => DAYS_OF_WEEK.find((dayOfWeek) => dayOfWeek.value === parseInt(dayId))),
       time: { hours: parseInt(openMRSCron.hours), minutes: parseInt(openMRSCron.minutes) },
       cron: null,
     };
@@ -122,7 +121,7 @@ function detectSchedulingType(expression: string) {
   if (everyDayRegexp.test(expression)) {
     return ST_EVERY_DAY;
   }
-  const everyWeekRegexp = new RegExp('^0\\s\\d{1,2}\\s\\d{1,2}\\s[?]\\s[*]\\s[1-7*,]*');
+  const everyWeekRegexp = new RegExp('^0\\s\\d{1,2}\\s\\d{1,2}\\s[?]\\s[*]\\s[1-7](,[1-7])*$');
   if (everyWeekRegexp.test(expression)) {
     return ST_EVERY_WEEK;
   }
