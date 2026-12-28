@@ -15,6 +15,7 @@ export const SCHEDULE_TYPE_DEFAULT_LABELS: Record<string, string> = {
   everyWeek: 'Every week',
   everyMonth: 'Every month',
 };
+// The reporting module evaluates schedules with Quartz, which numbers the days from 1 (Sunday) to 7 (Saturday)
 export const DAYS_OF_WEEK: CronField[] = [
   'sunday',
   'monday',
@@ -25,7 +26,7 @@ export const DAYS_OF_WEEK: CronField[] = [
   'saturday',
 ].map((name, idx) => ({
   name,
-  value: idx,
+  value: idx + 1,
 }));
 export const DAYS_OF_WEEK_DEFAULT_LABELS: Record<string, string> = {
   sunday: 'Sunday',
