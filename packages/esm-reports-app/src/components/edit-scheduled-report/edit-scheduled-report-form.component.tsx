@@ -91,8 +91,12 @@ const EditScheduledReportForm: React.FC<EditScheduledReportForm> = ({
   };
 
   useEffect(() => {
-    setIsSubmittable(!!schedule && !!renderModeUuid);
-  }, [schedule, renderModeUuid]);
+    const hasRequiredParameters =
+      reportDefinition?.parameters.every(({ name, required }) => !required || (reportParameters[name] ?? '') !== '') ??
+      true;
+
+    setIsSubmittable(!!schedule && !!renderModeUuid && hasRequiredParameters);
+  }, [schedule, renderModeUuid, reportDefinition, reportParameters]);
 
   return (
     <Form className={styles.desktopEditSchedule} onSubmit={handleSubmit}>
