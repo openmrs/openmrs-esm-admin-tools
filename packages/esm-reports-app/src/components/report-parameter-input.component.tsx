@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { isEqual } from 'lodash-es';
-import { DatePicker, DatePickerInput, Select, SelectItem, TextInput, Search } from '@carbon/react';
+import { Select, SelectItem, TextInput, Search } from '@carbon/react';
 import { useLocations } from './reports.resource';
 import styles from './run-report/run-report-form.scss';
 import { useTranslation } from 'react-i18next';
-import { useDebounce } from '@openmrs/esm-framework';
+import { OpenmrsDatePicker, useDebounce } from '@openmrs/esm-framework';
 import ConceptSearchResults from './concept-search/concept-search-results';
 
 interface ReportParameterInputProps {
@@ -15,7 +15,7 @@ interface ReportParameterInputProps {
 
 function getInitialValue(parameter: any, value: any) {
   if (parameter.type === 'java.util.Date') {
-    return new Date(value);
+    return value ?? null;
   } else if (parameter.type === 'org.openmrs.Location') {
     return value?.uuid;
   } else {
@@ -111,14 +111,12 @@ const ReportParameterInput: React.FC<ReportParameterInputProps> = ({ parameter, 
     switch (parameter.type) {
       case 'java.util.Date':
         return (
-          <DatePicker
-            datePickerType="single"
-            onChange={([dateValue]) => handleOnDateChange(dateValue)}
-            className={styles.datePicker}
+          <OpenmrsDatePicker
+            id={parameter.name}
+            labelText={parameter.label}
+            onChange={handleOnDateChange}
             value={valueInternal}
-          >
-            <DatePickerInput id={parameter.name} labelText={parameter.label} type="date" />
-          </DatePicker>
+          />
         );
       case 'java.lang.String':
       case 'java.lang.Integer':
@@ -177,10 +175,10 @@ const ReportParameterInput: React.FC<ReportParameterInputProps> = ({ parameter, 
     }
   };
 
-  function handleOnDateChange(dateValue) {
-    const newDate = new Date(dateValue);
-    setValueInternal(newDate.toISOString());
-    onChange(newDate.toISOString());
+  function handleOnDateChange(date: Date | null | undefined) {
+    const newValue = date?.toISOString();
+    setValueInternal(newValue ?? null);
+    onChange(newValue);
   }
 
   return <div>{renderParameterElementBasedOnType()}</div>;
