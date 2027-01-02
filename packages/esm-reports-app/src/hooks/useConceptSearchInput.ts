@@ -24,9 +24,11 @@ export function useConceptSearchInput({ parameterName, onConceptSelect }: Concep
       // Clear selected concept when user starts typing again
       if (selectedConcept) {
         setSelectedConcept(null);
+        // the parent still holds the concept that was selected before, so clear it there too
+        onConceptSelect?.('', '');
       }
     },
-    [selectedConcept],
+    [selectedConcept, onConceptSelect],
   );
 
   const focusAndClearSearchInput = useCallback(() => {

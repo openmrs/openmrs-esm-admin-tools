@@ -61,6 +61,21 @@ describe('useConceptSearchInput', () => {
     expect(result.current.selectedConcept).toBeNull();
   });
 
+  it('should tell the parent that the concept is no longer selected when typing after selection', () => {
+    const { result } = renderHook(() => useConceptSearchInput(defaultProps));
+    const type = (value: string) =>
+      act(() => result.current.handleSearchTermChange({ target: { value } } as React.ChangeEvent<HTMLInputElement>));
+
+    type('test');
+    expect(mockOnConceptSelect).not.toHaveBeenCalled();
+
+    act(() => result.current.handleConceptSelect({ uuid: 'concept-uuid', display: 'Test Concept' }));
+    expect(mockOnConceptSelect).toHaveBeenLastCalledWith('concept-uuid', 'Test Concept');
+
+    type('Test Conc');
+    expect(mockOnConceptSelect).toHaveBeenLastCalledWith('', '');
+  });
+
   it('should handle concept selection correctly', () => {
     const { result } = renderHook(() => useConceptSearchInput(defaultProps));
 
