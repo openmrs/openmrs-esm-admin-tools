@@ -14,6 +14,7 @@ import {
 } from '@carbon/react';
 import { Download } from '@carbon/react/icons';
 import { isDesktop, useLayoutType, formatDatetime, parseDate, showModal } from '@openmrs/esm-framework';
+import { buildReportCsv } from './report-csv';
 import styles from './reports.scss';
 
 interface ReportDataViewerProps {
@@ -72,35 +73,7 @@ const ReportDataViewer: React.FC<ReportDataViewerProps> = ({ reportData }) => {
 
     const selectedColumnsData = columns.filter((col) => selectedColumnNames.includes(col.name));
 
-    // Create CSV header
-    const header = selectedColumnsData.map((col) => col.label).join(',');
-
-    // Create CSV rows
-    const csvRows = rows.map((row) => {
-      return selectedColumnsData
-        .map((col) => {
-          const value = row[col.name];
-          // Handle array values and escape commas
-          if (Array.isArray(value)) {
-            // Handle date arrays
-            if (value.length >= 3 && value.length <= 6) {
-              const [year, month, day, hour = 0, minute = 0, second = 0] = value;
-              const date = new Date(year, month - 1, day, hour, minute, second);
-              return `"${formatDatetime(date)}"`;
-            }
-            return `"${value.join(' ')}"`;
-          }
-          // Handle strings with commas
-          if (typeof value === 'string' && value.includes(',')) {
-            return `"${value}"`;
-          }
-          return value;
-        })
-        .join(',');
-    });
-
-    // Combine header and rows
-    const csvContent = [header, ...csvRows].join('\n');
+    const csvContent = buildReportCsv(selectedColumnsData, rows);
 
     // Create and trigger download
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
