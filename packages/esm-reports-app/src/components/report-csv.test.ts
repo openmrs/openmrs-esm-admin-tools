@@ -53,6 +53,10 @@ describe('buildReportCsv', () => {
     expect(buildReportCsv(columns, [{ value: ['one', 'two'] }, { value: [] }])).toBe('Value\n"one two"\n""');
   });
 
+  it('keeps text arrays with as many entries as a date array space-separated and quoted', () => {
+    expect(buildReportCsv(columns, [{ value: ['a', 'b', 'c'] }])).toBe('Value\n"a b c"');
+  });
+
   it.each([
     ['without a time', [2024, 1, 15], new Date(2024, 0, 15)],
     ['with a time', [2024, 1, 15, 10, 30, 5], new Date(2024, 0, 15, 10, 30, 5)],

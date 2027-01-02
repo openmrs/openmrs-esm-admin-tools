@@ -19,7 +19,7 @@ function formatCsvValue(value: unknown): string {
 
   if (Array.isArray(value)) {
     // Handle date arrays
-    if (value.length >= 3 && value.length <= 6) {
+    if (value.length >= 3 && value.length <= 6 && value.every((entry) => typeof entry === 'number')) {
       const [year, month, day, hour = 0, minute = 0, second = 0] = value;
       const date = new Date(year, month - 1, day, hour, minute, second);
       return quoteCsvText(formatDatetime(date));
